@@ -63,6 +63,12 @@ html, body, [class*="css"] {
     border-right: 1px solid #1f2937;
 }
 [data-testid="stSidebar"] * { color: #e5e7eb !important; }
+[data-testid="stSidebar"] code {
+    color: #93c5fd !important;
+    background: #1f2937 !important;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
 
 /* Cards */
 .card {
@@ -240,17 +246,16 @@ with st.sidebar:
     away_team = st.text_input("✈️ Équipe à l'extérieur", placeholder="ex: Marseille")
 
     st.markdown("### 3️⃣ Lancer la prédiction")
-    predict_btn = st.button("🔮 Prédire", use_container_width=True)
+    predict_btn = st.button("🔮 Prédire", width="stretch")
 
     with st.expander("⚙️ Options avancées"):
-        force_retrain = st.checkbox(
+        force_retrain = st.button(
             "🔄 Réentraîner les modèles",
-            value=False,
             help="Relance python train.py (1–2 min). À utiliser rarement.",
         )
         show_raw_features = st.checkbox("🔢 Afficher les features brutes", value=False)
 
-    if st.button("🔄 Vider le cache", use_container_width=True):
+    if st.button("🔄 Vider le cache", width="stretch"):
         st.cache_resource.clear()
         st.rerun()
 
@@ -258,8 +263,10 @@ with st.sidebar:
     st.markdown("""
     <div style='color:#4b5563;font-size:0.72rem;line-height:1.6'>
     <b>Modèles utilisés :</b><br>
-    • XGBoost (55%)<br>
-    • Random Forest (45%)<br><br>
+    • XGBoost<br>
+    • Random Forest<br>
+    • LightGBM<br>
+    <i>(pondération adaptative selon CV)</i><br><br>
     <b>Entraînement :</b><br>
     <code>python train.py</code><br><br>
     <b>27 features analysées</b><br>
@@ -287,12 +294,11 @@ if page.startswith("📈"):
     render_disclaimer()
     st.stop()
 
-if force_retrain and models_are_ready():
+if force_retrain:
     with st.spinner("🔄 Réentraînement sur données réelles (plusieurs minutes) …"):
         train_models(force=True, refresh_data=True)
     st.cache_resource.clear()
     st.success("Modèles réentraînés. Vous pouvez prédire.")
-    st.rerun()
 
 
 # ── Helper: donut chart ────────────────────────────────────
@@ -371,13 +377,9 @@ if predict_btn:
     if not models_are_ready():
         st.error(
             "⚠️ Les modèles ne sont pas encore entraînés. "
-            "Exécutez dans le terminal : `python train.py`"
+            "Exécutez dans le terminal : `python train.py`, ou utilisez "
+            "**🔄 Réentraîner les modèles** dans ⚙️ Options avancées (barre latérale)."
         )
-        if st.button("🚀 Entraîner maintenant (1–2 min)", type="primary"):
-            with st.spinner("Entraînement sur données réelles (plusieurs minutes) …"):
-                train_models(force=True, refresh_data=True)
-            st.cache_resource.clear()
-            st.rerun()
         st.stop()
 
     predictor = get_predictor(config.APP_VERSION)
@@ -588,7 +590,7 @@ if predict_btn:
             st.markdown('<div class="card">', unsafe_allow_html=True)
             st.markdown('<div class="card-title">🎯 Distribution des probabilités</div>', unsafe_allow_html=True)
             fig_donut = make_donut(probs, report["outcome_key"])
-            st.plotly_chart(fig_donut, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig_donut, width="stretch", config={"displayModeBar": False})
             agreement_pct = report["agreement"] * 100
             agr_color = "#69db7c" if agreement_pct > 80 else "#ffd43b" if agreement_pct > 60 else "#ff6b6b"
             st.markdown(f"<div style='text-align:center;margin-top:-10px;color:{agr_color};font-size:0.9rem;font-weight:600'>🤝 Consensus modèles : {agreement_pct:.0f}%</div>", unsafe_allow_html=True)
@@ -599,7 +601,7 @@ if predict_btn:
             st.markdown('<div class="card-title">🔍 Vue SHAP globale</div>', unsafe_allow_html=True)
             try:
                 fig_shap = predictor.get_shap_figure(report)
-                st.pyplot(fig_shap, use_container_width=True)
+                st.pyplot(fig_shap, width="stretch")
             except Exception as e:
                 st.warning(f"SHAP indisponible: {e}")
             st.markdown('</div>', unsafe_allow_html=True)
@@ -665,7 +667,7 @@ if predict_btn:
                 df = report["feature_df"].T.reset_index()
                 df.columns = ["Feature", "Valeur"]
                 df["Valeur"] = df["Valeur"].round(4)
-                st.dataframe(df, use_container_width=True, hide_index=True)
+                st.dataframe(df, width="stretch", hide_index=True)
 
     with tab_h2h:
         h2h = report["h2h"]
@@ -709,7 +711,7 @@ else:
         <p style="color:#6b7280;max-width:520px;margin:0 auto;line-height:1.8">
             Entrez les deux équipes dans la barre latérale, sélectionnez la compétition,
             puis cliquez sur <b>🔮 Prédire</b> pour obtenir une analyse complète
-            alimentée par <b>XGBoost + Random Forest</b> et des explications SHAP.
+            alimentée par <b>XGBoost, Random Forest et LightGBM</b> et des explications SHAP.
         </p>
         <p style="color:#fbbf24;font-size:0.85rem;margin-top:1rem">
             Première utilisation ? Lancez <code style="background:#1f2937;padding:2px 8px;border-radius:6px">python train.py</code>
@@ -717,8 +719,8 @@ else:
         <div style="display:flex;justify-content:center;gap:1.5rem;margin-top:2.5rem;flex-wrap:wrap">
             <div style="background:#111827;border:1px solid #1f2937;border-radius:12px;padding:1.4rem 2rem;min-width:160px">
                 <div style="font-size:1.8rem">🧠</div>
-                <div style="color:white;font-weight:600;margin-top:0.5rem">2 Modèles ML</div>
-                <div style="color:#4b5563;font-size:0.8rem">XGBoost + Random Forest</div>
+                <div style="color:white;font-weight:600;margin-top:0.5rem">3 Modèles ML</div>
+                <div style="color:#4b5563;font-size:0.8rem">XGBoost + RF + LightGBM</div>
             </div>
             <div style="background:#111827;border:1px solid #1f2937;border-radius:12px;padding:1.4rem 2rem;min-width:160px">
                 <div style="font-size:1.8rem">🔍</div>

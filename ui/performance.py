@@ -71,9 +71,9 @@ def render_performance_page(force_retrain: bool = False):
     base = metrics.get("baseline_accuracy")
     gain = metrics.get("improvement_vs_baseline")
 
-    c1.metric("Accuracy (test)", f"{acc:.1%}" if acc else "—")
-    c2.metric("Log loss", f"{ll:.3f}" if ll else "—")
-    c3.metric("Baseline (majorité)", f"{base:.1%}" if base else "—")
+    c1.metric("Accuracy (test)", f"{acc:.1%}" if acc is not None else "—")
+    c2.metric("Log loss", f"{ll:.3f}" if ll is not None else "—")
+    c3.metric("Baseline (majorité)", f"{base:.1%}" if base is not None else "—")
     c4.metric("Gain vs baseline", f"{gain:+.1%}" if gain is not None else "—")
 
     meta_cols = st.columns(3)
@@ -124,7 +124,7 @@ def render_performance_page(force_retrain: bool = False):
             height=360,
             margin=dict(t=30, b=30, l=30, r=30),
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     st.markdown("### Scores cross-validation (entraînement)")
     cv = metrics.get("cv_scores", {})
@@ -136,12 +136,12 @@ def render_performance_page(force_retrain: bool = False):
         rows.append(
             {
                 "Modèle": name,
-                "CV Accuracy": f"{score:.1%}" if score else "—",
+                "CV Accuracy": f"{score:.1%}" if score is not None else "—",
                 "Actif": "✅" if name in active else "⏸️",
             }
         )
     if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
     if metrics.get("skipped_fetch"):
         with st.expander("Saisons/compétitions ignorées"):

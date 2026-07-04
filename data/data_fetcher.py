@@ -60,6 +60,12 @@ def _cache_key(url: str, params: dict) -> str:
     return hashlib.md5(raw.encode()).hexdigest()
 
 
+def _stable_seed(*parts: str) -> int:
+    """Deterministic seed from strings — Python's hash() is randomized per process."""
+    raw = "|".join(parts)
+    return int(hashlib.md5(raw.encode("utf-8")).hexdigest()[:8], 16) % (2**31)
+
+
 def _cached_get(url: str, params: dict = None, headers: dict = None, ttl_hours: int = 6):
     """HTTP GET with disk cache."""
     params = params or {}
@@ -349,8 +355,8 @@ class DataFetcher:
         Generates realistic synthetic stats seeded by team name hash.
         Ensures the same team always gets the same stats (reproducible).
         """
-        rng_home = np.random.RandomState(abs(hash(home_team)) % (2**31))
-        rng_away = np.random.RandomState(abs(hash(away_team)) % (2**31))
+        rng_home = np.random.RandomState(_stable_seed(home_team))
+        rng_away = np.random.RandomState(_stable_seed(away_team))
 
         def gen_stats(rng, is_home_advantage):
             base_wr = rng.uniform(0.25, 0.75)
@@ -379,7 +385,7 @@ class DataFetcher:
 
         # H2H seeded on combined teams
         rng_h2h = np.random.RandomState(
-            (abs(hash(home_team)) + abs(hash(away_team))) % (2**31))
+            (_stable_seed(home_team) + _stable_seed(away_team)) % (2**31))
         hw = rng_h2h.randint(0, 6)
         aw = rng_h2h.randint(0, 5)
         dr = rng_h2h.randint(0, 4)

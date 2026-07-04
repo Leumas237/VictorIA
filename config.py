@@ -25,7 +25,7 @@ ENSEMBLE_IDX_LGBM = 2
 ENSEMBLE_IDX_NN = 3
 
 # Bump when logic changes to invalidate Streamlit cache
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.1"
 
 # Blend ML output with empirical stats when real API data is available
 EMPIRICAL_BLEND_WEIGHT = 0.75

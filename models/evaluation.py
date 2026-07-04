@@ -134,6 +134,7 @@ def evaluate_ensemble(
         "cv_scores": ensemble.cv_scores,
         "active_models": ensemble.active_model_names(),
         "validation": _validation_metrics(ensemble, X_train, y_train),
+        "eval_mode": "random_holdout",
     }
 
 
