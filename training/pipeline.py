@@ -5,10 +5,11 @@ import json
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+import joblib
 import numpy as np
 
 import config
-from data.preprocessor import Preprocessor
+from data.preprocessor import FEATURE_NAMES, Preprocessor
 from models.ensemble import EnsembleModel
 from models.evaluation import (
     evaluate_ensemble,
@@ -27,7 +28,19 @@ def generate_training_data(n_samples: Optional[int] = None):
 
 
 def models_are_ready() -> bool:
-    return config.ENSEMBLE_PATH.exists() and config.SCALER_PATH.exists()
+    """
+    True only if cached model files exist *and* were trained on the current
+    feature schema. A stale cache (e.g. left over from before the feature
+    pipeline was enriched) reports as not-ready so callers retrain instead of
+    crashing deep inside a mismatched predict() call.
+    """
+    if not (config.ENSEMBLE_PATH.exists() and config.SCALER_PATH.exists()):
+        return False
+    try:
+        scaler = joblib.load(config.SCALER_PATH)
+    except Exception:
+        return False
+    return getattr(scaler, "n_features_in_", None) == len(FEATURE_NAMES)
 
 
 def load_metrics() -> Optional[Dict[str, Any]]:
