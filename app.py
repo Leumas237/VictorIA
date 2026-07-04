@@ -262,7 +262,7 @@ with st.sidebar:
     • Random Forest (45%)<br><br>
     <b>Entraînement :</b><br>
     <code>python train.py</code><br><br>
-    <b>27 features analysées</b><br>
+    <b>57 features analysées</b><br>
     • Forme récente<br>
     • Statistiques de buts<br>
     • Elo rating proxy<br>

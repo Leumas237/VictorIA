@@ -36,7 +36,6 @@ class MatchPredictor:
 
     def __init__(self, force_retrain: bool = False):
         self.fetcher = DataFetcher()
-        self.preprocessor = Preprocessor()
         self.report_gen = ReportGenerator()
         self.metrics = load_metrics()
 
@@ -48,6 +47,10 @@ class MatchPredictor:
                 "Les modèles ne sont pas entraînés. "
                 "Exécutez d'abord : python train.py"
             )
+
+        # Built after the (re)train decision so it always picks up the
+        # scaler that matches the current feature schema.
+        self.preprocessor = Preprocessor()
 
         print("[VictorIA] Chargement des modèles …")
         self.ensemble = EnsembleModel.load()
